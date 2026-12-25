@@ -50,6 +50,8 @@ export interface RoutingSession {
   authId: string;
   generation: number;
   callerScope: string;
+  /** Only present when the gateway records it. */
+  lastClientIp?: string;
   createdAt: string;
   successes: number;
   failures: number;
@@ -157,6 +159,7 @@ export function normalizeRoutingSnapshot(value: unknown): RoutingSnapshot {
       authId: text(s.auth_id),
       generation: number(s.generation),
       callerScope: text(s.caller_scope),
+      ...(text(s.last_client_ip) ? { lastClientIp: text(s.last_client_ip) } : {}),
       createdAt: timestamp(s.created_at),
       successes: number(s.successes),
       failures: number(s.failures),

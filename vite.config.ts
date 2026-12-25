@@ -47,9 +47,11 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(getVersion())
   },
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src')
-    }
+    alias: [
+      // prox is English-only: keep the legacy locale files out of the bundle.
+      { find: /^@\/i18n$/, replacement: path.resolve(__dirname, './src/prox/lib/i18nShim.ts') },
+      { find: '@', replacement: path.resolve(__dirname, './src') }
+    ]
   },
   css: {
     modules: {

@@ -272,6 +272,15 @@ class ApiClient {
   }
 
   /**
+   * Address and credentials for a `fetch` streaming read, which axios cannot do in browsers.
+   * The key travels in the header only, and viewer sessions are refused like in every call.
+   */
+  streamRequest(url: string): { url: string; headers: Record<string, string> } {
+    const { baseURL, headers } = this.scoped({ headers: { Accept: 'text/event-stream' } }, url);
+    return { url: `${baseURL}${url}`, headers: headers as Record<string, string> };
+  }
+
+  /**
    * Send FormData
    */
   async postForm<T = unknown>(

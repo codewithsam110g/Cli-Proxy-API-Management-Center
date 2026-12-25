@@ -1,72 +1,34 @@
-import { useEffect } from 'react';
-import { Outlet, RouterProvider, createHashRouter } from 'react-router-dom';
-import { LoginPage } from '@/pages/LoginPage';
-import { NotificationContainer } from '@/components/common/NotificationContainer';
-import { ConfirmationModal } from '@/components/common/ConfirmationModal';
-import { MainLayout } from '@/components/layout/MainLayout';
-import { apiClient } from '@/services/api/client';
-import { ViewerLayout } from '@/features/portal/ViewerLayout';
-import { useAuthStore } from '@/stores';
-import { ProtectedRoute } from '@/router/ProtectedRoute';
-import { useLanguageStore, useThemeStore } from '@/stores';
-
-function AuthenticatedLayout() {
-  const principal = useAuthStore((state) => state.principal);
-  const generation = apiClient.getConnectionRevision();
-  return principal?.role === 'viewer' ? (
-    <ViewerLayout key={generation} />
-  ) : (
-    <MainLayout key={generation} />
-  );
-}
-
-function RootShell() {
-  return (
-    <>
-      <NotificationContainer />
-      <ConfirmationModal />
-      <Outlet />
-    </>
-  );
-}
+import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { AccountsPage } from '@/prox/pages/AccountsPage';
+import { ConfigPage } from '@/prox/pages/ConfigPage';
+import { LivePage } from '@/prox/pages/LivePage';
+import { LogsPage } from '@/prox/pages/LogsPage';
+import { StatsPage } from '@/prox/pages/StatsPage';
+import { ProxLoginPage } from '@/prox/ProxLoginPage';
+import { ProxFrame, ProxRoot } from '@/prox/ProxRoot';
 
 const router = createHashRouter([
   {
-    element: <RootShell />,
+    element: <ProxFrame />,
     children: [
-      { path: '/login', element: <LoginPage /> },
+      { path: '/login', element: <ProxLoginPage /> },
       {
-        path: '/*',
-        element: (
-          <ProtectedRoute>
-            <AuthenticatedLayout />
-          </ProtectedRoute>
-        ),
+        path: '/',
+        element: <ProxRoot />,
+        children: [
+          { index: true, element: <Navigate to="/live" replace /> },
+          { path: 'live', element: <LivePage /> },
+          { path: 'logs', element: <LogsPage /> },
+          { path: 'stats', element: <StatsPage /> },
+          { path: 'accounts', element: <AccountsPage /> },
+          { path: 'config', element: <ConfigPage /> },
+          { path: '*', element: <Navigate to="/live" replace /> },
+        ],
       },
     ],
   },
 ]);
 
-function App() {
-  const initializeTheme = useThemeStore((state) => state.initializeTheme);
-  const language = useLanguageStore((state) => state.language);
-  const setLanguage = useLanguageStore((state) => state.setLanguage);
-
-  useEffect(() => {
-    const cleanupTheme = initializeTheme();
-    return cleanupTheme;
-  }, [initializeTheme]);
-
-  useEffect(() => {
-    setLanguage(language);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // 仅用于首屏同步 i18n 语言
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-
+export default function App() {
   return <RouterProvider router={router} />;
 }
-
-export default App;

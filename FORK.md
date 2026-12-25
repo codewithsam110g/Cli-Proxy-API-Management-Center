@@ -1,12 +1,17 @@
-# Persistent session routing dashboard
+# prox — Persistent Session Routing & ClickHouse Observability Dashboard
 
-This fork adds **Sessions & routing** for the matching [CLIProxyAPI backend fork](https://github.com/codewithsam110g/CLIProxyAPI). Frontend base: `fe2963330f32a933f562282165f62ae52cf57145`.
+This fork rebuilds the management dashboard as **`prox`**, a dark-only operational UI paired with the matching [CLIProxyAPI backend fork](https://github.com/codewithsam110g/CLIProxyAPI). Frontend base: `fe2963330f32a933f562282165f62ae52cf57145`.
 
-The **Dashboard** opens with two sections shared with the Sessions page: **Accounts** (one row per account with its 5-hour and weekly quota bars, reserve marks, reset countdowns, a status chip, and Refresh / Drain / Use-reset actions) and **Live conversations** (grouped by account, subagents nested under their parent, a "Moving: ..." badge while a move is pending, a row menu for Move and Details). The Dashboard re-reads the snapshot every 30 s while the tab is visible; Refresh asks the backend to poll the provider (`POST /routing/accounts/refresh-quota`). **Sessions & routing** shows the same two panels with idle conversations included; every raw field (ids, placement reason, generation, caller scope, usage quality, cache-write tokens, migration history) is under Details. Drain/resume controls govern new account assignments; manual moves are pending until the next safe request. The backend validates compatibility and expected binding generation. Missing quota stays unknown ("not checked yet"), never a made-up number.
+## Key Views
 
-Accounts distinguish **In reserve** (below the reserve: no new conversations, existing ones move only if another account has room) from **Exhausted** (provider limit reached: conversations must move). Codex accounts with manual reset credits show **Use reset (N available)**. The Config Panel's Network section holds the reserve percentages and the quota check interval (`routing.session-quota`). The Quick Start page was removed; `/quick-start` redirects to the Dashboard.
+- **Live (`/`, `/live`):** Dual-window quota burn-rate & exhaustion runway cards for each account (5-hour and weekly 7d curves inlaid on the same normalized timeline, clickable slim secondary bar with reserve mark and reset countdown, automatic weekly bottleneck elevation, Refresh/Drain/Configure actions), read-only synced Antigravity quota pools (`agy_sync`), and active conversations with inline Move modal, subagent nesting, device/user labels, and real-time SSE updates.
+- **Logs (`/logs`):** Conversations-first ClickHouse workbench (`Conversations` default tab, `Requests`, and `Quota & Moves`), full-width tables, Project/User/Model/Account/Source filters (`All` / `Live` / `Backfill` / `T3 / Local`), a 920px Conversation Thread modal, a 900px Turn Inspector modal (prompts, thinking, tool calls, attempts, route events, raw JSON), and authenticated SSE live tail.
+- **Stats (`/stats`):** Disjoint token accounting (uncached input, cache read, cache write, output/reasoning), API-equivalent value and cache savings with editable $/1M reference rates, strict `Local ($0)` treatment for OpenCode/local models, 14-day burn chart, and Model / Project / Account / Users & Tailscale IP rankings.
+- **Accounts (`/accounts`):** Provider accounts with per-account routing modal (`excluded_models`, `priority`, `weight`, `prefix`, `proxy_url`, `note`, portal display label), OAuth connect/upload, API keys & device/client label editor (`/v8/management/client-labels`), and PORTAL-01 viewer administration.
+- **Config (`/config`):** ClickHouse health, disk headroom, 128 MiB queue memory, gap counters, per-table ClickHouse storage breakdown (`/observability/history/storage`), Models & Aliases, and CodeMirror YAML editor.
+- **Sign-in & Viewer Portal:** Owner (management key) and read-only Portal Viewer sign-in; viewer sessions render exclusively `ProxViewerPortal` (`GET /portal/status`, `GET /portal/session`, `POST /portal/logout`) and are blocked from all owner endpoints.
 
-Connection revisions guard fetch results and actions so switching servers cannot apply a stale snapshot to another server. The visual config editor recognizes and preserves `routing.strategy: session-balanced`. Other backend strategies show instructions to enable the feature; an older backend without these endpoints reports a load error.
+## Build & Verify
 
 Build with Bun 1.3.14:
 
@@ -15,6 +20,4 @@ bun install --frozen-lockfile
 bun run verify
 ```
 
-Copy `dist/index.html` to the backend's static directory as `management.html` and disable automatic panel updates. The backend serves the UI, so production needs no separate frontend process. See the backend's [Docker/systemd/Nginx/Tailscale guide](https://github.com/codewithsam110g/CLIProxyAPI/blob/main/deploy/tailnet/README.md).
-
-Validation: `bun run verify` passed 1,639 tests, lint and production build on macOS. In-app Chromium checks used the real local backend with two synthetic accounts and a loopback-only dummy provider: session creation, drain/resume, pending move and subsequent-request migration. No real provider account was used; Linux/Windows browser and live OAuth/cache behavior remain rollout checks.
+Copy `dist/index.html` (~996 KB single-file bundle) to the backend's static directory as `management.html` and disable automatic panel updates.
