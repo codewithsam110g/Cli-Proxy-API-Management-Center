@@ -188,10 +188,21 @@ export function TurnDetail({
 }
 
 export function RawBodies({ request }: { request: ObsRequestRecord }) {
+  const omittedForSuccess =
+    !request.request_body_json &&
+    !request.response_body_json &&
+    request.status_code > 0 &&
+    request.status_code < 400;
   return (
     <>
       {request.body_truncated && (
         <Notice tone="warn">The captured bodies were cut off at the configured size limit.</Notice>
+      )}
+      {omittedForSuccess && (
+        <Notice>
+          Raw wire JSON is kept for errors (4xx/5xx) by default to save disk space. Full turn
+          messages, thinking, tool calls and answers are in Conversation.
+        </Notice>
       )}
       <RawBody title="Request body" body={request.request_body_json} />
       <RawBody title="Response body" body={request.response_body_json} />

@@ -76,7 +76,20 @@ function partBlocks(role: string, part: unknown): Block[] {
     return part.text
       ? [{ role, kind: part.thought === true ? 'thinking' : 'text', text: part.text }]
       : [];
-  return [{ role, kind: 'attachment', text: str(part.type) || 'attachment' }];
+  const omitted =
+    (isRecord(part.source) && typeof part.source.data === 'string' && part.source.data.startsWith('[omitted:')
+      ? part.source.data
+      : '') ||
+    (isRecord(part.image_url) && typeof part.image_url.url === 'string' && part.image_url.url.startsWith('[omitted:')
+      ? part.image_url.url
+      : '') ||
+    (isRecord(part.inlineData) && typeof part.inlineData.data === 'string' && part.inlineData.data.startsWith('[omitted:')
+      ? part.inlineData.data
+      : '') ||
+    (isRecord(part.inline_data) && typeof part.inline_data.data === 'string' && part.inline_data.data.startsWith('[omitted:')
+      ? part.inline_data.data
+      : '');
+  return [{ role, kind: 'attachment', text: omitted || str(part.type) || 'attachment' }];
 }
 
 function messageBlocks(message: unknown): Block[] {
